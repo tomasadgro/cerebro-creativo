@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cerebro Creativo — AdGrowers</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f9f9f8;--surface:#ffffff;--surface2:#f4f3f0;
+  --border:#e8e6e0;--border2:#d0cec8;
+  --text:#1a1a18;--text2:#6b6b66;--text3:#9b9b96;
+  --accent:#1D9E75;--accent-light:#E1F5EE;--accent-dark:#0F6E56;
+  --font:'Inter',-apple-system,sans-serif;
+  --radius:8px;--radius-lg:12px;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Layout */
+.app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:50}
+.logo{font-size:15px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.sync-btn{background:none;border:1px solid var(--border2);border-radius:var(--radius);padding:5px 12px;font-size:12px;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:6px;transition:all .15s}
+.sync-btn:hover{background:var(--surface2);color:var(--text)}
+.sync-status{font-size:11px;color:var(--text3)}
+.sync-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px}
+.sync-dot.ok{background:var(--accent)}
+.sync-dot.loading{background:#EF9F27;animation:pulse 1s infinite}
+.sync-dot.err{background:#E24B4A}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.main{display:flex;flex:1}
+.sidebar{width:200px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:16px 0;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.nav-section{padding:0 12px;margin-bottom:4px}
+.nav-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:8px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius);cursor:pointer;font-size:13px;color:var(--text2);transition:all .12s;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent-light);color:var(--accent-dark);font-weight:500}
+.nav-icon{width:16px;height:16px;opacity:.7}
+.nav-item.active .nav-icon{opacity:1}
+.nav-badge{margin-left:auto;background:var(--surface2);border-radius:10px;padding:1px 7px;font-size:10px;color:var(--text3)}
+.nav-item.active .nav-badge{background:#c5ede0;color:var(--accent-dark)}
+
+.content{flex:1;padding:24px;overflow-x:hidden}
+.page{display:none}
+.page.active{display:block}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
+.stat-label{font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.stat-val{font-size:26px;font-weight:600;color:var(--text);line-height:1}
+.stat-val.green{color:var(--accent-dark)}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* Toolbar */
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.toolbar input{height:32px;border:1px solid var(--border);border-radius:var(--radius);padding:0 10px;font-size:13px;background:var(--surface);color:var(--text);outline:none;flex:1;min-width:140px;max-width:260px}
+.toolbar input:focus{border-color:var(--accent)}
+.toolbar select{height:32px;border:1px solid var(--border);border-radius:var(--radius);padding:0 8px;font-size:13px;background:var(--surface);color:var(--text);outline:none;cursor:pointer}
+.toolbar select:focus{border-color:var(--accent)}
+.btn{height:32px;border-radius:var(--radius);padding:0 14px;font-size:13px;cursor:pointer;font-weight:500;border:none;transition:all .12s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--accent);color:white}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-secondary{background:var(--surface);border:1px solid var(--border2);color:var(--text2)}
+.btn-secondary:hover{background:var(--surface2);color:var(--text)}
+.btn-sm{height:26px;padding:0 10px;font-size:12px}
+.btn-ghost{background:none;border:none;color:var(--text3);font-size:13px;cursor:pointer;padding:3px 6px;border-radius:var(--radius)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-danger-ghost{background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;padding:3px 6px;border-radius:var(--radius)}
+.btn-danger-ghost:hover{background:#FCEBEB;color:#A32D2D}
+
+/* Table */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.table-wrap.overflow{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--surface2);color:var(--text3);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaf8}
+.td-truncate{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-actions{display:flex;gap:2px;align-items:center}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap;letter-spacing:.02em}
+.b-briefing{background:#FAEEDA;color:#633806}
+.b-brief-term{background:#E6F1FB;color:#0C447C}
+.b-produccion{background:#EEEDFE;color:#3C3489}
+.b-revision{background:#FAECE7;color:#712B13}
+.b-finalizado{background:#EAF3DE;color:#27500A}
+.b-pausado{background:#F1EFE8;color:#5F5E5A}
+.b-corriendo{background:#E1F5EE;color:#0F6E56}
+.b-vid{background:#EEEDFE;color:#3C3489}
+.b-img{background:#E6F1FB;color:#0C447C}
+.b-car{background:#FAEEDA;color:#633806}
+.b-tof{background:#E6F1FB;color:#0C447C}
+.b-mof{background:#EAF3DE;color:#27500A}
+.b-bof{background:#FAECE7;color:#712B13}
+
+/* Avatar */
+.avatar{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;flex-shrink:0}
+.avatar-row{display:flex;align-items:center;gap:6px}
+.avatar-name{font-size:12px;color:var(--text2)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius-lg);width:min(600px,100%);max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.15)}
+.modal-header{padding:18px 20px 0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:14px;position:sticky;top:0;background:var(--surface);z-index:1}
+.modal-title{font-size:15px;font-weight:600}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--text3);font-size:18px;line-height:1;padding:2px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:18px 20px}
+.modal-footer{padding:12px 20px 18px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border);margin-top:4px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid.full{grid-template-columns:1fr}
+.form-row{margin-bottom:0}
+.form-label{display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.form-input{width:100%;height:34px;border:1px solid var(--border);border-radius:var(--radius);padding:0 10px;font-size:13px;background:var(--surface);color:var(--text);outline:none}
+.form-input:focus{border-color:var(--accent)}
+.form-textarea{width:100%;border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;font-size:13px;background:var(--surface);color:var(--text);outline:none;resize:vertical;min-height:70px;font-family:inherit}
+.form-textarea:focus{border-color:var(--accent)}
+.form-section{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+/* Historial */
+.hist-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.hist-item:last-child{border-bottom:none}
+.hist-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:5px}
+.hist-body{flex:1}
+.hist-main{font-size:13px;color:var(--text);margin-bottom:2px}
+.hist-meta{font-size:11px;color:var(--text3)}
+.hist-arrow{display:inline-flex;align-items:center;gap:4px;margin:0 2px}
+
+/* Vol bars */
+.vol-bar-wrap{display:flex;align-items:center;gap:8px}
+.vol-bar{height:6px;background:var(--accent);border-radius:3px;min-width:2px;transition:width .3s}
+
+/* Toast */
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--text);color:white;padding:10px 16px;border-radius:var(--radius);font-size:13px;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.success{background:#0F6E56}
+.toast.error{background:#A32D2D}
+
+/* Loading */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(249,249,248,.8);z-index:300;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.loading-overlay.show{display:flex}
+.spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:13px;color:var(--text2)}
+
+/* Empty */
+.empty{text-align:center;padding:3rem;color:var(--text3);font-size:14px}
+
+/* User badge (para identificar quién hace cambios) */
+.user-picker{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
+.user-picker select{height:26px;border:1px solid var(--border);border-radius:var(--radius);padding:0 6px;font-size:12px;background:var(--surface);color:var(--text);outline:none}
+
+/* Historial page */
+.hist-filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+
+/* Link chip */
+.link-chip{color:var(--accent);font-size:11px;border:1px solid #9FE1CB;border-radius:4px;padding:2px 8px;background:var(--accent-light);display:inline-block}
+
+/* Kanban-style status change in row */
+.estado-select{border:none;background:transparent;font-size:11px;font-weight:600;cursor:pointer;outline:none;padding:0;-webkit-appearance:none;appearance:none}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      Cerebro Creativo
+      <span style="font-size:11px;color:var(--text3);font-weight:400;margin-left:4px">AdGrowers</span>
+    </div>
+    <div class="topbar-right">
+      <div class="user-picker">
+        <span style="color:var(--text3)">Vos sos:</span>
+        <select id="current-user">
+          <option value="tomas@adgrowers.com">Tomas</option>
+          <option value="bautistag@adgrowers.com">Bauti</option>
+          <option value="zoe@adgrowers.com">Zoe</option>
+          <option value="laia@adgrowers.com">Laia</option>
+          <option value="valentin@adgrowers.com">Valentín</option>
+        </select>
+      </div>
+      <button class="sync-btn" onclick="syncAll()">
+        <span id="sync-dot" class="sync-dot ok"></span>
+        <span id="sync-label">Sincronizar</span>
+      </button>
+      <span id="sync-time" class="sync-status"></span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+      <div class="nav-section">
+        <div class="nav-label">Producción</div>
+        <button class="nav-item active" onclick="showPage('roadmap',this)">
+          <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="2" rx="1"/><rect x="2" y="7" width="9" height="2" rx="1"/><rect x="2" y="11" width="11" height="2" rx="1"/></svg>
+          Roadmap
+          <span class="nav-badge" id="badge-roadmap">0</span>
+        </button>
+        <button class="nav-item" onclick="showPage('testing',this)">
+          <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2v5L3 13h10L10 7V2"/><path d="M5 2h6"/></svg>
+          Testing
+          <span class="nav-badge" id="badge-testing">0</span>
+        </button>
+        <button class="nav-item" onclick="showPage('volumen',this)">
+          <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="9" width="3" height="5" rx="1"/><rect x="6.5" y="6" width="3" height="8" rx="1"/><rect x="11" y="3" width="3" height="11" rx="1"/></svg>
+          Volumen
+        </button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Sistema</div>
+        <button class="nav-item" onclick="showPage('historial',this)">
+          <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+          Historial
+        </button>
+        <button class="nav-item" onclick="showPage('clientes',this)">
+          <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="3"/><path d="M2 14c0-2.2 1.8-4 4-4h0c2.2 0 4 1.8 4 4"/><path d="M11 7c1.1 0 2 .9 2 2s-.9 2-2 2"/><path d="M13 14c0-1.7-1-3-2.5-3.5"/></svg>
+          Clientes
+          <span class="nav-badge" id="badge-clientes">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ROADMAP -->
+      <div class="page active" id="page-roadmap">
+        <div class="stats-grid" id="stats-roadmap"></div>
+        <div class="toolbar">
+          <input type="text" id="r-search" placeholder="Buscar concepto, cliente..." oninput="renderRoadmap()">
+          <select id="r-estado" onchange="renderRoadmap()">
+            <option value="">Todos los estados</option>
+            <option>En Briefing</option>
+            <option>Brief Terminado</option>
+            <option>En Producción</option>
+            <option>En Revisión</option>
+            <option>Finalizado</option>
+            <option>Pausado</option>
+          </select>
+          <select id="r-cliente" onchange="renderRoadmap()">
+            <option value="">Todos los clientes</option>
+          </select>
+          <select id="r-formato" onchange="renderRoadmap()">
+            <option value="">Todos los formatos</option>
+            <option>VID</option><option>IMG</option><option>CAR</option>
+          </select>
+          <button class="btn btn-primary" onclick="openModal('roadmap')">+ Nuevo concepto</button>
+        </div>
+        <div class="table-wrap overflow">
+          <table>
+            <thead><tr>
+              <th>ID</th><th>Cliente</th><th>Título</th><th>Formato</th>
+              <th>Estado</th><th>Encargado</th><th>Var.</th><th>Entrega</th><th>Guión</th><th></th>
+            </tr></thead>
+            <tbody id="tbody-roadmap"><tr><td colspan="10" class="empty">Cargando...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TESTING -->
+      <div class="page" id="page-testing">
+        <div class="toolbar">
+          <input type="text" id="t-search" placeholder="Buscar..." oninput="renderTesting()">
+          <select id="t-estado" onchange="renderTesting()">
+            <option value="">Todos</option>
+            <option>Corriendo</option>
+            <option>Finalizado</option>
+            <option>Pausado</option>
+          </select>
+          <select id="t-cliente" onchange="renderTesting()">
+            <option value="">Todos los clientes</option>
+          </select>
+          <button class="btn btn-primary" onclick="openModal('testing')">+ Nuevo test</button>
+        </div>
+        <div class="table-wrap overflow">
+          <table>
+            <thead><tr>
+              <th>ID</th><th>Cliente</th><th>Título</th><th>Ángulo</th>
+              <th>Fmt</th><th>Funnel</th><th>Estado</th>
+              <th>ROAS</th><th>CPA/CPL</th><th>CTR</th><th>Hook%</th><th></th>
+            </tr></thead>
+            <tbody id="tbody-testing"><tr><td colspan="12" class="empty">Cargando...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VOLUMEN -->
+      <div class="page" id="page-volumen">
+        <div class="toolbar">
+          <select id="v-periodo" onchange="renderVolumen()">
+            <option value="7">Últimos 7 días</option>
+            <option value="30" selected>Últimos 30 días</option>
+            <option value="999">Todo el tiempo</option>
+          </select>
+        </div>
+        <div id="vol-content"></div>
+      </div>
+
+      <!-- HISTORIAL -->
+      <div class="page" id="page-historial">
+        <div class="hist-filters toolbar">
+          <select id="h-cliente" onchange="renderHistorial()">
+            <option value="">Todos los clientes</option>
+          </select>
+          <select id="h-usuario" onchange="renderHistorial()">
+            <option value="">Todos los usuarios</option>
+            <option value="tomas@adgrowers.com">Tomas</option>
+            <option value="bautistag@adgrowers.com">Bauti</option>
+            <option value="zoe@adgrowers.com">Zoe</option>
+            <option value="laia@adgrowers.com">Laia</option>
+            <option value="valentin@adgrowers.com">Valentín</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="loadHistorial()">Actualizar</button>
+        </div>
+        <div class="table-wrap">
+          <div id="hist-list" style="padding:4px 16px"></div>
+        </div>
+      </div>
+
+      <!-- CLIENTES -->
+      <div class="page" id="page-clientes">
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openModal('cliente')">+ Nuevo cliente</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Cliente</th><th>Shade / Frame.io</th><th>Conceptos activos</th><th></th>
+            </tr></thead>
+            <tbody id="tbody-clientes"><tr><td colspan="4" class="empty">Cargando...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Nuevo concepto</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Guardando...</div>
+</div>
+
+<script>
+const API = 'https://script.google.com/a/macros/adgrowers.com/s/AKfycbz6taJUt0iyE2MpkwXdDbO4kKlTRv14L3NTfJ0w3DAjTrvusQliCWsZFoaybsUMJ9qX8Q/exec';
+
+let DB = { roadmap:[], testing:[], clientes:[], historial:[] };
+let editingType = null, editingIdx = null;
+
+// ── API ──────────────────────────────────────────────────────────────────
+async function apiGet(sheet) {
+  const r = await fetch(`${API}?action=read&sheet=${sheet}`);
+  const d = await r.json();
+  return d.ok ? d.data : [];
+}
+
+async function apiPost(body) {
+  const r = await fetch(API, {
+    method:'POST',
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+async function syncAll() {
+  setSyncState('loading','Sincronizando...');
+  try {
+    const [rm, ts, cl] = await Promise.all([
+      apiGet('Roadmap'), apiGet('Testing'), apiGet('Clientes')
+    ]);
+    DB.roadmap = rm.map(r=>({...r, variantes: parseInt(r.variantes)||1}));
+    DB.testing = ts;
+    DB.clientes = cl;
+    renderAll();
+    setSyncState('ok','Sincronizado');
+    document.getElementById('sync-time').textContent = 'hace un momento';
+    toast('Datos actualizados','success');
+  } catch(e) {
+    setSyncState('err','Error de conexión');
+    toast('Error al sincronizar: '+e.message,'error');
+  }
+}
+
+async function loadHistorial() {
+  const list = document.getElementById('hist-list');
+  list.innerHTML = '<div class="empty">Cargando...</div>';
+  try {
+    DB.historial = await apiGet('Historial');
+    renderHistorial();
+  } catch(e) { list.innerHTML = '<div class="empty">Error al cargar historial</div>'; }
+}
+
+function setSyncState(state, label) {
+  const dot = document.getElementById('sync-dot');
+  dot.className = 'sync-dot '+state;
+  document.getElementById('sync-label').textContent = label;
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────
+function renderAll() {
+  renderStats();
+  renderRoadmap();
+  renderTesting();
+  renderClientes();
+  populateClientFilters();
+  updateBadges();
+}
+
+function renderStats() {
+  const total = DB.roadmap.length;
+  const activos = DB.roadmap.filter(r=>!['Finalizado','Pausado'].includes(r.estado)).length;
+  const fin = DB.roadmap.filter(r=>r.estado==='Finalizado').length;
+  const corriendo = DB.testing.filter(t=>t.estado==='Corriendo').length;
+  const totalVar = DB.roadmap.filter(r=>r.estado==='Finalizado').reduce((a,r)=>a+(parseInt(r.variantes)||1),0);
+  document.getElementById('stats-roadmap').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Conceptos</div><div class="stat-val">${total}</div><div class="stat-sub">en roadmap</div></div>
+    <div class="stat-card"><div class="stat-label">En producción</div><div class="stat-val green">${activos}</div><div class="stat-sub">activos ahora</div></div>
+    <div class="stat-card"><div class="stat-label">Finalizados</div><div class="stat-val">${fin}</div><div class="stat-sub">${totalVar} anuncios</div></div>
+    <div class="stat-card"><div class="stat-label">Tests corriendo</div><div class="stat-val">${corriendo}</div><div class="stat-sub">en pauta</div></div>
+    <div class="stat-card"><div class="stat-label">Clientes</div><div class="stat-val">${DB.clientes.length}</div><div class="stat-sub">activos</div></div>
+  `;
+}
+
+const estadoClass = {
+  'En Briefing':'b-briefing','Brief Terminado':'b-brief-term',
+  'En Producción':'b-produccion','En Revisión':'b-revision',
+  'Finalizado':'b-finalizado','Pausado':'b-pausado','Corriendo':'b-corriendo'
+};
+
+function renderRoadmap() {
+  const q = document.getElementById('r-search').value.toLowerCase();
+  const est = document.getElementById('r-estado').value;
+  const cli = document.getElementById('r-cliente').value;
+  const fmt = document.getElementById('r-formato').value;
+  const rows = DB.roadmap.filter(r=>
+    (!q || (r.titulo||'').toLowerCase().includes(q)||(r.cliente||'').toLowerCase().includes(q)||(r.id||'').toLowerCase().includes(q)) &&
+    (!est || r.estado===est) && (!cli || r.cliente===cli) && (!fmt || r.formato===fmt)
+  );
+  const tb = document.getElementById('tbody-roadmap');
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="10" class="empty">Sin resultados</td></tr>`;return;}
+  tb.innerHTML = rows.map(r=>{
+    const idx = DB.roadmap.indexOf(r);
+    const av = getAvatar(r.encargado);
+    const fmtClass = r.formato==='VID'?'b-vid':r.formato==='CAR'?'b-car':'b-img';
+    return `<tr>
+      <td style="font-weight:600;color:var(--accent);font-size:12px">${r.id||'-'}</td>
+      <td style="font-weight:500">${r.cliente||'-'}</td>
+      <td class="td-truncate" title="${r.titulo||''}">${r.titulo||'-'}</td>
+      <td><span class="badge ${fmtClass}">${r.formato||'-'}</span></td>
+      <td>
+        <select class="badge ${estadoClass[r.estado]||''} estado-select" onchange="changeEstado('roadmap',${idx},this.value,this)" title="Cambiar estado">
+          ${['En Briefing','Brief Terminado','En Producción','En Revisión','Finalizado','Pausado'].map(s=>`<option${s===r.estado?' selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td><div class="avatar-row">
+        <div class="avatar" style="background:${av.bg};color:${av.tc}">${av.init}</div>
+        <span class="avatar-name">${(r.encargado||'-').split('@')[0]}</span>
+      </div></td>
+      <td style="text-align:center">${r.variantes||1}</td>
+      <td style="font-size:12px;color:var(--text3)">${r.fechaEntrega||'-'}</td>
+      <td>${r.guion?`<a href="${r.guion}" target="_blank" class="link-chip">Doc</a>`:'-'}</td>
+      <td><div class="td-actions">
+        <button class="btn-ghost btn-sm" onclick="openModal('roadmap',${idx})">Editar</button>
+        <button class="btn-danger-ghost btn-sm" onclick="deleteRecord('roadmap',${idx})">✕</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderTesting() {
+  const q = document.getElementById('t-search').value.toLowerCase();
+  const est = document.getElementById('t-estado').value;
+  const cli = document.getElementById('t-cliente').value;
+  const rows = DB.testing.filter(r=>
+    (!q||(r.titulo||'').toLowerCase().includes(q)||(r.cliente||'').toLowerCase().includes(q)) &&
+    (!est||r.estado===est) && (!cli||r.cliente===cli)
+  );
+  const tb = document.getElementById('tbody-testing');
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="12" class="empty">Sin resultados</td></tr>`;return;}
+  tb.innerHTML = rows.map(r=>{
+    const idx = DB.testing.indexOf(r);
+    const fmtClass = r.formato==='VID'?'b-vid':r.formato==='CAR'?'b-car':'b-img';
+    const funClass = r.funnel==='TOF'?'b-tof':r.funnel==='BOF'?'b-bof':'b-mof';
+    return `<tr>
+      <td style="font-weight:600;color:var(--accent);font-size:12px">${r.id||'-'}</td>
+      <td style="font-weight:500">${r.cliente||'-'}</td>
+      <td class="td-truncate" title="${r.titulo||''}">${r.titulo||'-'}</td>
+      <td class="td-truncate" style="color:var(--text2)" title="${r.angulo||''}">${r.angulo||'-'}</td>
+      <td><span class="badge ${fmtClass}">${r.formato||'-'}</span></td>
+      <td><span class="badge ${funClass}">${r.funnel||'-'}</span></td>
+      <td>
+        <select class="badge ${estadoClass[r.estado]||''} estado-select" onchange="changeEstado('testing',${idx},this.value,this)">
+          ${['Corriendo','Finalizado','Pausado'].map(s=>`<option${s===r.estado?' selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td style="text-align:right;font-weight:500">${r.roas||'-'}</td>
+      <td style="text-align:right">${r.cpa||'-'}</td>
+      <td style="text-align:right">${r.ctr||'-'}</td>
+      <td style="text-align:right">${r.hookrate||'-'}</td>
+      <td><div class="td-actions">
+        <button class="btn-ghost btn-sm" onclick="openModal('testing',${idx})">Editar</button>
+        <button class="btn-danger-ghost btn-sm" onclick="deleteRecord('testing',${idx})">✕</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderVolumen() {
+  const maxBars = 120;
+  const byPerson = {};
+  DB.roadmap.forEach(r=>{
+    const p = r.encargado||'sin asignar';
+    if(!byPerson[p]) byPerson[p]={anuncios:0,briefs:0,conceptos:0};
+    if(r.estado==='Finalizado') byPerson[p].anuncios += (parseInt(r.variantes)||1);
+    if(['Brief Terminado','En Producción','En Revisión','Finalizado'].includes(r.estado)) byPerson[p].briefs++;
+    byPerson[p].conceptos++;
+  });
+  const totalAds = Object.values(byPerson).reduce((a,b)=>a+b.anuncios,0);
+  const maxA = Math.max(1,...Object.values(byPerson).map(v=>v.anuncios));
+  const rows = Object.entries(byPerson).sort((a,b)=>b[1].anuncios-a[1].anuncios);
+  document.getElementById('vol-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:18px">
+      ${rows.map(([p,v])=>{
+        const av = getAvatar(p);
+        return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <div class="avatar" style="background:${av.bg};color:${av.tc};width:28px;height:28px;font-size:10px">${av.init}</div>
+            <span style="font-size:13px;font-weight:500">${p.split('@')[0]}</span>
+          </div>
+          <div style="font-size:24px;font-weight:600;color:var(--accent-dark)">${v.anuncios}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${v.anuncios===1?'anuncio finalizado':'anuncios finalizados'}</div>
+          <div style="font-size:11px;color:var(--text3)">${v.briefs} briefs · ${v.conceptos} conceptos</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Encargado</th><th>Anuncios finalizados</th><th>Briefs</th><th>% del total</th></tr></thead>
+        <tbody>${rows.map(([p,v])=>`<tr>
+          <td>${p.split('@')[0]}</td>
+          <td><div class="vol-bar-wrap">
+            <div class="vol-bar" style="width:${Math.round(v.anuncios/maxA*maxBars)}px"></div>
+            <span>${v.anuncios}</span>
+          </div></td>
+          <td>${v.briefs}</td>
+          <td style="color:var(--text3)">${totalAds?Math.round(v.anuncios/totalAds*100)+'%':'-'}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderHistorial() {
+  const cli = document.getElementById('h-cliente').value;
+  const usr = document.getElementById('h-usuario').value;
+  let rows = [...DB.historial].reverse();
+  if(cli) rows = rows.filter(r=>r.cliente===cli);
+  if(usr) rows = rows.filter(r=>r.usuario===usr);
+  const list = document.getElementById('hist-list');
+  if(!rows.length){list.innerHTML='<div class="empty">Sin registros de cambios aún</div>';return;}
+  list.innerHTML = rows.slice(0,80).map(r=>{
+    const ts = r.timestamp ? new Date(r.timestamp).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '-';
+    const user = (r.usuario||'sistema').split('@')[0];
+    return `<div class="hist-item">
+      <div class="hist-dot" style="background:${r.estado_nuevo==='Finalizado'?'var(--accent)':r.estado_nuevo==='En Producción'?'#7F77DD':'#EF9F27'}"></div>
+      <div class="hist-body">
+        <div class="hist-main">
+          <strong>${r.concepto_id||''}</strong> · ${r.titulo||''}
+          <span class="hist-arrow">
+            <span class="badge ${estadoClass[r.estado_anterior]||''}" style="font-size:10px">${r.estado_anterior||'-'}</span>
+            →
+            <span class="badge ${estadoClass[r.estado_nuevo]||''}" style="font-size:10px">${r.estado_nuevo||'-'}</span>
+          </span>
+        </div>
+        <div class="hist-meta">${r.cliente||''} · por <strong>${user}</strong> · ${ts}${r.notas?` · "${r.notas}"`:''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderClientes() {
+  const tb = document.getElementById('tbody-clientes');
+  if(!DB.clientes.length){tb.innerHTML=`<tr><td colspan="4" class="empty">Sin clientes</td></tr>`;return;}
+  tb.innerHTML = DB.clientes.map((c,i)=>{
+    const activos = DB.roadmap.filter(r=>r.cliente===c.nombre&&!['Finalizado','Pausado'].includes(r.estado)).length;
+    return `<tr>
+      <td style="font-weight:500">${c.nombre||'-'}</td>
+      <td>${c.shade?`<a href="${c.shade}" target="_blank" class="link-chip">Shade/Frame.io</a>`:'-'}</td>
+      <td><span class="badge ${activos>0?'b-corriendo':'b-finalizado'}">${activos} activos</span></td>
+      <td><div class="td-actions">
+        <button class="btn-ghost btn-sm" onclick="openModal('cliente',${i})">Editar</button>
+        <button class="btn-danger-ghost btn-sm" onclick="deleteRecord('cliente',${i})">✕</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── ESTADO CHANGE (inline) ───────────────────────────────────────────────
+async function changeEstado(type, idx, newEstado, selectEl) {
+  const record = DB[type==='roadmap'?'roadmap':'testing'][idx];
+  const oldEstado = record.estado;
+  if(oldEstado === newEstado) return;
+
+  const usuario = document.getElementById('current-user').value;
+  const hist = {
+    timestamp: new Date().toISOString(),
+    concepto_id: record.id||'',
+    cliente: record.cliente||'',
+    titulo: record.titulo||'',
+    estado_anterior: oldEstado,
+    estado_nuevo: newEstado,
+    encargado: record.encargado||'',
+    usuario,
+    notas: ''
+  };
+
+  record.estado = newEstado;
+  selectEl.className = `badge ${estadoClass[newEstado]||''} estado-select`;
+
+  try {
+    await apiPost({ action:'update', sheet: type==='roadmap'?'Roadmap':'Testing', index:idx, row:record, historial:hist });
+    DB.historial.push(hist);
+    toast(`Estado → ${newEstado}`,'success');
+    renderStats(); updateBadges();
+  } catch(e) {
+    record.estado = oldEstado;
+    selectEl.value = oldEstado;
+    selectEl.className = `badge ${estadoClass[oldEstado]||''} estado-select`;
+    toast('Error al guardar','error');
+  }
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────
+function openModal(type, idx=null) {
+  editingType = type; editingIdx = idx;
+  const r = idx!==null ? DB[type==='roadmap'?'roadmap':type==='testing'?'testing':'clientes'][idx] : {};
+  const title = `${idx!==null?'Editar':'Nuevo'} ${type==='roadmap'?'concepto':type==='testing'?'test':'cliente'}`;
+  document.getElementById('modal-title').textContent = title;
+
+  const clienteOpts = DB.clientes.map(c=>`<option${c.nombre===(r.cliente||'')?'selected':''}>${c.nombre}</option>`).join('');
+
+  let body = '';
+  if(type==='roadmap') {
+    body = `
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">ID Concepto</label><input class="form-input" id="f-id" value="${r.id||''}"></div>
+      <div class="form-row"><label class="form-label">Cliente</label><select class="form-input" id="f-cliente">${clienteOpts}</select></div>
+    </div>
+    <div style="margin:12px 0"><label class="form-label">Título</label><input class="form-input" id="f-titulo" value="${esc(r.titulo||'')}"></div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">Producto/Servicio</label><input class="form-input" id="f-prod" value="${esc(r.producto||'')}"></div>
+      <div class="form-row"><label class="form-label">Etapa Funnel</label><select class="form-input" id="f-funnel"><option>TOF</option><option>MOF</option><option>BOF</option></select></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">Formato</label><select class="form-input" id="f-formato"><option>VID</option><option>IMG</option><option>CAR</option></select></div>
+      <div class="form-row"><label class="form-label">Tipo</label><select class="form-input" id="f-tipo"><option>Nuevo Concepto</option><option>Iteración</option></select></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">Variantes</label><input class="form-input" id="f-var" type="number" min="1" value="${r.variantes||1}"></div>
+      <div class="form-row"><label class="form-label">¿Quién produce?</label><select class="form-input" id="f-quien"><option>AdGrowers</option><option>FuenteCliente</option></select></div>
+    </div>
+    <div style="margin:12px 0"><label class="form-label">AdType</label><input class="form-input" id="f-adtype" value="${esc(r.adtype||'')}"></div>
+    <div style="margin:12px 0"><label class="form-label">Ángulo comunicación</label><input class="form-input" id="f-angulo" value="${esc(r.angulo||'')}"></div>
+    <div style="margin:12px 0"><label class="form-label">Hipótesis</label><textarea class="form-textarea" id="f-hip">${esc(r.hipotesis||'')}</textarea></div>
+    <div class="form-section">Producción</div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">Estado</label><select class="form-input" id="f-estado"><option>En Briefing</option><option>Brief Terminado</option><option>En Producción</option><option>En Revisión</option><option>Finalizado</option><option>Pausado</option></select></div>
+      <div class="form-row"><label class="form-label">Encargado (email)</label><input class="form-input" id="f-enc" value="${esc(r.encargado||'')}"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">Fecha inicio</label><input class="form-input" id="f-inicio" type="date" value="${r.fechaInicio||''}"></div>
+      <div class="form-row"><label class="form-label">Fecha entrega</label><input class="form-input" id="f-entrega" type="date" value="${r.fechaEntrega||''}"></div>
+    </div>
+    <div style="margin:12px 0"><label class="form-label">Link guión/script</label><input class="form-input" id="f-guion" value="${esc(r.guion||'')}"></div>
+    <div style="margin:12px 0"><label class="form-label">ID Asana</label><input class="form-input" id="f-asana" value="${esc(r.asana||'')}"></div>
+    `;
+  } else if(type==='testing') {
+    body = `
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">ID Concepto</label><input class="form-input" id="f-id" value="${r.id||''}"></div>
+      <div class="form-row"><label class="form-label">Cliente</label><select class="form-input" id="f-cliente">${clienteOpts}</select></div>
+    </div>
+    <div style="margin:12px 0"><label class="form-label">Título</label><input class="form-input" id="f-titulo" value="${esc(r.titulo||'')}"></div>
+    <div style="margin:12px 0"><label class="form-label">Ángulo</label><input class="form-input" id="f-angulo" value="${esc(r.angulo||'')}"></div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">Formato</label><select class="form-input" id="f-formato"><option>VID</option><option>IMG</option><option>CAR</option></select></div>
+      <div class="form-row"><label class="form-label">Funnel</label><select class="form-input" id="f-funnel"><option>TOF</option><option>MOF</option><option>BOF</option></select></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">Estado</label><select class="form-input" id="f-estado"><option>Corriendo</option><option>Finalizado</option><option>Pausado</option></select></div>
+      <div class="form-row"><label class="form-label">Link Shade</label><input class="form-input" id="f-shade" value="${esc(r.shadeLink||'')}"></div>
+    </div>
+    <div style="margin:12px 0"><label class="form-label">Hipótesis</label><textarea class="form-textarea" id="f-hip">${esc(r.hipotesis||'')}</textarea></div>
+    <div class="form-section">Métricas de performance</div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">ROAS</label><input class="form-input" id="f-roas" value="${r.roas||''}"></div>
+      <div class="form-row"><label class="form-label">CPA/CPL</label><input class="form-input" id="f-cpa" value="${r.cpa||''}"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">CTR (Link)</label><input class="form-input" id="f-ctr" value="${r.ctr||''}"></div>
+      <div class="form-row"><label class="form-label">Hook Rate</label><input class="form-input" id="f-hook" value="${r.hookrate||''}"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label class="form-label">Hold Rate</label><input class="form-input" id="f-hold" value="${r.holdrate||''}"></div>
+      <div class="form-row"><label class="form-label">CVR</label><input class="form-input" id="f-cvr" value="${r.cvr||''}"></div>
+    </div>
+    <div style="margin:12px 0"><label class="form-label">Resultado / Aprendizaje</label><textarea class="form-textarea" id="f-resultado">${esc(r.resultado||'')}</textarea></div>
+    `;
+  } else {
+    body = `
+    <div style="margin:12px 0"><label class="form-label">Nombre del cliente</label><input class="form-input" id="f-nombre" value="${esc(r.nombre||'')}"></div>
+    <div style="margin:12px 0"><label class="form-label">Link Shade / Frame.io</label><input class="form-input" id="f-shade" value="${esc(r.shade||'')}"></div>
+    `;
+  }
+
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal-footer').innerHTML = `
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-primary" onclick="saveRecord()">Guardar</button>
+  `;
+
+  // set selects
+  if(type==='roadmap') {
+    setSelect('f-funnel', r.funnel||'TOF');
+    setSelect('f-formato', r.formato||'VID');
+    setSelect('f-tipo', r.tipo||'Nuevo Concepto');
+    setSelect('f-quien', r.quien||'AdGrowers');
+    setSelect('f-estado', r.estado||'En Briefing');
+  } else if(type==='testing') {
+    setSelect('f-formato', r.formato||'VID');
+    setSelect('f-funnel', r.funnel||'TOF');
+    setSelect('f-estado', r.estado||'Corriendo');
+  }
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+function setSelect(id, val) {
+  const el = document.getElementById(id);
+  if(el) el.value = val;
+}
+
+async function saveRecord() {
+  showLoading('Guardando...');
+  const type = editingType;
+  const idx = editingIdx;
+  const usuario = document.getElementById('current-user').value;
+  let row = {};
+
+  if(type==='roadmap') {
+    row = {
+      id: gv('f-id'), cliente: gv('f-cliente'), titulo: gv('f-titulo'),
+      producto: gv('f-prod'), funnel: gv('f-funnel'), variantes: gv('f-var'),
+      quien: gv('f-quien'), formato: gv('f-formato'), tipo: gv('f-tipo'),
+      adtype: gv('f-adtype'), angulo: gv('f-angulo'), hipotesis: gv('f-hip'),
+      estado: gv('f-estado'), encargado: gv('f-enc'),
+      fechaInicio: gv('f-inicio'), fechaEntrega: gv('f-entrega'),
+      guion: gv('f-guion'), asana: gv('f-asana'),
+    };
+  } else if(type==='testing') {
+    row = {
+      id: gv('f-id'), cliente: gv('f-cliente'), titulo: gv('f-titulo'),
+      angulo: gv('f-angulo'), estado: gv('f-estado'), formato: gv('f-formato'),
+      funnel: gv('f-funnel'), hipotesis: gv('f-hip'), roas: gv('f-roas'),
+      cpa: gv('f-cpa'), ctr: gv('f-ctr'), hookrate: gv('f-hook'),
+      holdrate: gv('f-hold'), cvr: gv('f-cvr'), resultado: gv('f-resultado'),
+      shadeLink: gv('f-shade'),
+    };
+  } else {
+    row = { nombre: gv('f-nombre'), shade: gv('f-shade') };
+  }
+
+  const sheetName = type==='roadmap'?'Roadmap':type==='testing'?'Testing':'Clientes';
+  const arrKey = type==='roadmap'?'roadmap':type==='testing'?'testing':'clientes';
+
+  let historial = null;
+  if(idx!==null && (type==='roadmap'||type==='testing')) {
+    const old = DB[arrKey][idx];
+    if(old.estado !== row.estado) {
+      historial = {
+        timestamp: new Date().toISOString(),
+        concepto_id: row.id, cliente: row.cliente, titulo: row.titulo,
+        estado_anterior: old.estado, estado_nuevo: row.estado,
+        encargado: row.encargado||'', usuario, notas: ''
+      };
+    }
+  }
+
+  try {
+    let res;
+    if(idx!==null) {
+      res = await apiPost({ action:'update', sheet:sheetName, index:idx, row, historial });
+      DB[arrKey][idx] = row;
+    } else {
+      res = await apiPost({ action:'append', sheet:sheetName, row, historial });
+      DB[arrKey].push(row);
+    }
+    if(!res.ok) throw new Error(res.error);
+    if(historial) DB.historial.push(historial);
+    closeModal(); hideLoading(); renderAll();
+    toast(idx!==null?'Actualizado correctamente':'Creado correctamente','success');
+  } catch(e) {
+    hideLoading();
+    toast('Error al guardar: '+e.message,'error');
+  }
+}
+
+async function deleteRecord(type, idx) {
+  if(!confirm('¿Eliminar este registro?')) return;
+  const sheetName = type==='roadmap'?'Roadmap':type==='testing'?'Testing':'Clientes';
+  const arrKey = type==='roadmap'?'roadmap':type==='testing'?'testing':'clientes';
+  showLoading('Eliminando...');
+  try {
+    await apiPost({ action:'delete', sheet:sheetName, index:idx });
+    DB[arrKey].splice(idx,1);
+    hideLoading(); renderAll();
+    toast('Eliminado','success');
+  } catch(e) { hideLoading(); toast('Error: '+e.message,'error'); }
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────
+function gv(id){ const el=document.getElementById(id); return el?el.value:''; }
+function esc(s){ return String(s).replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+const AVA_COLORS = [
+  {bg:'#E6F1FB',tc:'#185FA5'},{bg:'#E1F5EE',tc:'#0F6E56'},
+  {bg:'#EEEDFE',tc:'#534AB7'},{bg:'#FAEEDA',tc:'#854F0B'},
+  {bg:'#FAECE7',tc:'#993C1D'},{bg:'#FBEAF0',tc:'#993556'}
+];
+function getAvatar(email) {
+  const s = email||'?';
+  const parts = s.split('@')[0].split(/[._-]/);
+  const init = parts.length>=2?(parts[0][0]+parts[1][0]).toUpperCase():(s.slice(0,2)).toUpperCase();
+  let h=0; for(let c of s) h=(h*31+c.charCodeAt(0))&0xFFFF;
+  const col = AVA_COLORS[h % AVA_COLORS.length];
+  return {...col, init};
+}
+
+function populateClientFilters() {
+  const names = [...new Set(DB.clientes.map(c=>c.nombre))].sort();
+  ['r-cliente','t-cliente','h-cliente'].forEach(id=>{
+    const el = document.getElementById(id); if(!el) return;
+    const cur = el.value;
+    el.innerHTML = `<option value="">Todos los clientes</option>`+names.map(n=>`<option${n===cur?' selected':''}>${n}</option>`).join('');
+  });
+}
+
+function updateBadges() {
+  document.getElementById('badge-roadmap').textContent = DB.roadmap.filter(r=>!['Finalizado','Pausado'].includes(r.estado)).length;
+  document.getElementById('badge-testing').textContent = DB.testing.filter(t=>t.estado==='Corriendo').length;
+  document.getElementById('badge-clientes').textContent = DB.clientes.length;
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='volumen') renderVolumen();
+  if(name==='historial') loadHistorial();
+}
+
+function showLoading(txt) {
+  document.getElementById('loading-text').textContent = txt||'Cargando...';
+  document.getElementById('loading-overlay').classList.add('show');
+}
+function hideLoading() { document.getElementById('loading-overlay').classList.remove('show'); }
+
+function toast(msg, type='') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast '+(type||'');
+  t.textContent = msg;
+  c.appendChild(t);
+  requestAnimationFrame(()=>{ requestAnimationFrame(()=>t.classList.add('show')); });
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),300); },3000);
+}
+
+document.getElementById('modal-overlay').addEventListener('click',function(e){
+  if(e.target===this) closeModal();
+});
+
+// Init
+syncAll();
+</script>
+</body>
+</html>
